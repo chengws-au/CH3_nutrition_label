@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>營養標籤偵探</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful classroom game, but the facts are exact and calm
+   IDEA: the page behaves like a packaged-food label – black rules, bold boxes, a supermarket shelf tag
+   PICTURE: a big working nutrition label you can tap, row by row
+   COLOUR and TYPE: tangerine field, label-black ink, lemon highlight; Noto Sans TC 900 for headings
+   LAYOUT: orange header band with tabs, then one game screen at a time, stacked under 600px */
+:root{color-scheme:light dark;--bg:light-dark(#fff8f2,#15110e);--ink:light-dark(#141414,#f4eee8);--soft:light-dark(#5c544d,#b9afa6);--card:light-dark(#fff,#221c18);--line:light-dark(#141414,#f4eee8);--or:#ff6224;--orD:light-dark(#e04a10,#ff7a44);--lemon:#ffd23f;--red:#d62828;--ok:#1f8a4c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:900;line-height:1.1;text-wrap:balance;margin:0}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+header{background:var(--or);color:#141414;padding-bottom:0}
+.top{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between}
+h1{font-size:clamp(34px,6vw,54px)}
+.sub{margin:8px 0 0;max-width:36em;font-size:17px}
+.score{background:#141414;color:#fff;border-radius:14px;padding:10px 16px;display:flex;gap:12px;align-items:center}
+.score b{font-size:30px;color:var(--lemon);font-variant-numeric:tabular-nums}
+.score small{display:block;font-size:13px;opacity:.8}
+.score button{background:none;border:1px solid #fff6;color:#fff;border-radius:8px;font:inherit;font-size:13px;padding:4px 8px;cursor:pointer;min-height:32px}
+nav{display:flex;gap:6px;overflow-x:auto;margin-top:22px;scrollbar-width:none}
+nav a{flex:none;text-decoration:none;color:#141414;font-weight:700;padding:12px 18px;border-radius:14px 14px 0 0;background:#ffffff66;min-height:44px}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
+section[data-v]{display:none}section[data-v].on{display:block}
+h2{font-size:clamp(28px,4vw,40px);margin-bottom:6px}
+.lead{color:var(--soft);margin:0 0 22px;max-width:42em}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:start}
+/* the label */
+.lab{background:#fff;color:#141414;border:3px solid #141414;padding:10px 14px 14px;font-variant-numeric:tabular-nums;box-shadow:10px 10px 0 var(--lemon);max-width:560px}
+.lab h3{font-size:30px;border-bottom:10px solid #141414;padding-bottom:4px}
+.lab .meta{font-size:14px;padding:4px 0;border-bottom:4px solid #141414}
+.lab table{width:100%;border-collapse:collapse}
+.lab th{font-size:13px;text-align:right;padding:6px 4px;border-bottom:2px solid #141414;font-weight:700}
+.lab th:first-child{text-align:left}
+.lab td{padding:9px 4px;border-bottom:1px solid #141414;text-align:right;white-space:nowrap}
+.lab td:first-child{text-align:left;font-weight:700;white-space:normal}
+.lab tr.in td:first-child{padding-left:24px;font-weight:400}
+.lab tbody tr{cursor:pointer;transition:background .15s}
+.lab tbody tr:hover{background:#fff3c4}
+.lab tbody tr.sel{background:var(--lemon)}
+.lab tbody tr:focus-visible{outline:3px solid var(--or);outline-offset:-3px}
+.lab .hl td{background:var(--lemon);font-weight:900}
+.card{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:20px}
+.info h3{font-size:28px;margin:4px 0 10px}
+.tag{display:inline-block;background:var(--or);color:#141414;font-weight:700;border-radius:99px;padding:2px 12px;font-size:14px}
+.big{font-size:clamp(36px,6vw,52px);font-weight:900;line-height:1;color:var(--orD)}
+.meter{height:16px;background:light-dark(#f0e6dc,#3a302a);border-radius:99px;overflow:hidden;margin:6px 0 4px}
+.meter i{display:block;height:100%;background:var(--or);border-radius:99px;transition:width .4s}
+.note{font-size:14px;color:var(--soft)}
+/* calculator */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.chip,.btn{font:inherit;font-weight:700;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:8px 16px;min-height:44px;cursor:pointer}
+.chip[aria-pressed=true]{background:#141414;color:#fff;border-color:#141414}
+:root[data-theme=dark] .chip[aria-pressed=true]{background:var(--lemon);color:#141414}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .chip[aria-pressed=true]{background:var(--lemon);color:#141414}}
+.btn.pri{background:var(--or);border-color:var(--or);color:#141414}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+input[type=range]{width:100%;accent-color:var(--or);height:44px}
+.rows{display:grid;gap:10px}
+.row .t{display:flex;justify-content:space-between;gap:8px;font-size:15px}
+.row .t b{white-space:nowrap}
+.row.hi i{background:var(--red)}.row.mid i{background:#f2a516}.row.lo i{background:var(--ok)}
+.warn{border-left:6px solid var(--red);padding:8px 12px;background:light-dark(#fdeaea,#3a1d1d);border-radius:0 10px 10px 0;margin-top:14px}
+/* games */
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.prod{display:flex;flex-direction:column;gap:12px}
+.prod .lab{box-shadow:6px 6px 0 var(--lemon)}
+.prod .lab h3{font-size:22px;border-bottom-width:6px}
+.prod .name{font-size:20px;font-weight:900}
+.q{font-size:clamp(20px,3vw,26px);font-weight:900;margin:0 0 16px}
+.fb{margin-top:18px;padding:16px;border-radius:14px;display:none}
+.fb.show{display:block}.fb.good{background:light-dark(#e3f5ea,#183326)}.fb.bad{background:light-dark(#fdeaea,#3a1d1d)}
+.fb b{font-size:20px}
+.prog{font-weight:700;color:var(--soft);margin-bottom:6px}
+.claim{display:inline-block;background:var(--red);color:#fff;font-weight:900;font-size:28px;padding:8px 22px;border-radius:50%;transform:rotate(-6deg);margin:6px 0 14px;border:3px dashed #fff;outline:3px solid var(--red)}
+.two{display:flex;gap:12px;flex-wrap:wrap}
+.opts{display:grid;gap:10px}
+.opts button{text-align:left;border-radius:14px}
+.opts button.right{background:var(--ok);color:#fff;border-color:var(--ok)}
+.opts button.wrong{background:var(--red);color:#fff;border-color:var(--red)}
+table.ref{width:100%;border-collapse:collapse;font-size:15px}
+table.ref th,table.ref td{border-bottom:1px solid light-dark(#d9cfc6,#44392f);padding:8px 6px;text-align:left}
+table.ref td.n{text-align:right;white-space:nowrap}
+footer{border-top:3px solid var(--line);font-size:14px;color:var(--soft)}
+footer a{color:var(--orD)}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.pair{grid-template-columns:minmax(0,1fr)}.lab h3{font-size:24px}.lab td{padding:8px 3px}.score b{font-size:24px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <div class="top">
+   <div>
+    <h1>營養標籤偵探</h1>
+    <p class="sub">包裝食物背面那個黑框，藏住了好多線索。學識睇「1+7」，揀零食都可以好精明。</p>
+   </div>
+   <div class="score" aria-live="polite"><div><small>偵探積分</small><b id="pts">0</b></div><div><small>級別</small><span id="rank">新手</span></div><button id="reset" type="button">重新開始</button></div>
+  </div>
+  <nav id="nav" aria-label="遊戲關卡">
+   <a href="#label">① 拆解標籤</a><a href="#calc">② 我食咗幾多？</a><a href="#compare">③ 二揀一</a><a href="#claim">④ 聲稱真定假</a><a href="#quiz">⑤ 終極測驗</a>
+  </nav>
+ </div>
+</header>
+
+<main>
+<section data-v="label" class="band"><div class="wrap">
+ <h2>「1+7」：一個能量，七種營養素</h2>
+ <p class="lead">點擊標籤上每一行，看看它是甚麼、每日上限多少，以及一份薯片已佔了多少。</p>
+ <div class="grid">
+  <div class="lab" id="mainLab"></div>
+  <div class="card info" id="info" aria-live="polite"></div>
+ </div>
+</div></section>
+
+<section data-v="calc" class="band"><div class="wrap">
+ <h2>我食咗幾多？</h2>
+ <p class="lead">揀一款食物，拉動份量，看看它佔每日上限（以2000千卡膳食計算）多少。紅色代表一次已用了三成或以上。</p>
+ <div class="chips" id="foods"></div>
+ <div class="grid">
+  <div class="card">
+   <label for="gram"><b id="gLab"></b></label>
+   <input type="range" id="gram" min="0" max="300" step="5" value="60">
+   <div class="note" id="gHint"></div>
+   <div class="rows" id="bars" style="margin-top:14px"></div>
+  </div>
+  <div class="card"><div class="tag">偵探總結</div><div id="sum" style="margin-top:12px"></div></div>
+ </div>
+ <p class="note">示範食物及數值為教學用的虛構例子；1 茶匙糖以約 5 克計算。</p>
+</div></section>
+
+<section data-v="compare" class="band"><div class="wrap">
+ <h2>二揀一：邊款較健康？</h2>
+ <p class="lead">貼士：比較時一定要用相同的參考量（例如每100克）。小心！有些標籤只寫「每食用分量」，要先換算。</p>
+ <div id="cmp"></div>
+</div></section>
+
+<section data-v="claim" class="band"><div class="wrap">
+ <h2>聲稱真定假？</h2>
+ <p class="lead">包裝上寫「低糖」「無脂」就一定可信？對照營養標籤和下面的標準，判斷聲稱是否符合。</p>
+ <div class="grid">
+  <div id="clm"></div>
+  <div class="card"><div class="tag">營養素含量聲稱標準</div>
+   <table class="ref" style="margin-top:10px"><thead><tr><th>聲稱</th><th>每100克（固體）</th><th>每100毫升（液體）</th></tr></thead><tbody>
+    <tr><td>低糖</td><td class="n">≤ 5 克</td><td class="n">≤ 5 克</td></tr>
+    <tr><td>無糖</td><td class="n">≤ 0.5 克</td><td class="n">≤ 0.5 克</td></tr>
+    <tr><td>低脂</td><td class="n">≤ 3 克</td><td class="n">≤ 1.5 克</td></tr>
+    <tr><td>無脂</td><td class="n">≤ 0.5 克</td><td class="n">≤ 0.5 克</td></tr>
+    <tr><td>低鈉／低鹽</td><td class="n">≤ 120 毫克鈉</td><td class="n">≤ 120 毫克鈉</td></tr>
+    <tr><td>無鈉／無鹽</td><td class="n">≤ 5 毫克鈉</td><td class="n">≤ 5 毫克鈉</td></tr>
+   </tbody></table>
+   <p class="note">根據香港營養資料標籤制度；詳情以食物安全中心公布為準。</p>
+  </div>
+ </div>
+</div></section>
+
+<section data-v="quiz" class="band"><div class="wrap">
+ <h2>終極測驗</h2>
+ <p class="lead">十條題目，全部答啱就升級做「標籤神探」。</p>
+ <div class="card" id="qz" style="max-width:760px"></div>
+</div></section>
+</main>
+
+<footer class="band"><div class="wrap">
+ 資料來源：<a href="https://www.cfs.gov.hk/tc_chi/consumer_zone/safefood_all/food_nutrition_labelling.html">食物安全中心〈營養標籤〉</a>、<a href="https://www.cfs.gov.hk/nutritionlabel/">營養資料標籤制度</a>。每日攝取上限以2000千卡膳食計算。網站內的產品均為虛構教學例子。
+</div></footer>
+
+<script>
+{
+const N=[ // key,name,unit,limit,indent,role
+ ['e','能量','千卡',2000,0,'身體活動和維持生命所需。吃進的能量多於消耗，多餘的會變成脂肪儲起來。'],
+ ['p','蛋白質','克',60,0,'維持成長發育，幫助肌肉、骨骼和牙齒生長及修補。'],
+ ['c','碳水化合物','克',300,0,'身體能量的主要來源。'],
+ ['s','糖','克',50,1,'吃太多會增加超重／肥胖及蛀牙的風險。'],
+ ['f','總脂肪','克',60,0,'吃太多會增加超重／肥胖的風險。'],
+ ['sf','飽和脂肪','克',20,1,'會提升血液中的「壞」膽固醇，增加患心臟病的風險。'],
+ ['tf','反式脂肪','克',2.2,1,'最「壞」的脂肪：既提升「壞」膽固醇，又降低「好」膽固醇。'],
+ ['na','鈉','毫克',2000,0,'鈉與能量無關，但吃太多會增加患高血壓和胃癌的風險。']
+];
+const F=[ // name, unit basis, serving, per100 values
+ {n:'香脆薯片',u:'克',sv:30,pk:90,v:{e:536,p:6.5,c:53,s:1.2,f:33,sf:3.1,tf:0,na:520}},
+ {n:'朱古力夾心餅',u:'克',sv:25,pk:100,v:{e:492,p:5.8,c:66,s:34,f:23,sf:12,tf:.3,na:280}},
+ {n:'杯麵（連湯）',u:'克',sv:70,pk:70,v:{e:450,p:9,c:60,s:3,f:19,sf:8.5,tf:.1,na:1900}},
+ {n:'牛肉乾',u:'克',sv:40,pk:80,v:{e:380,p:33,c:38,s:30,f:10,sf:4,tf:.2,na:1600}},
+ {n:'檸檬茶',u:'毫升',sv:250,pk:250,v:{e:42,p:0,c:10.5,s:10.2,f:0,sf:0,tf:0,na:10}},
+ {n:'原味乳酪',u:'克',sv:150,pk:150,v:{e:63,p:3.5,c:7,s:7,f:2.5,sf:1.6,tf:.1,na:45}}
+];
+const $=id=>document.getElementById(id);
+const fmt=x=>x>=100?Math.round(x).toString():(Math.round(x*10)/10).toString();
+const pct=(k,val)=>val/N.find(r=>r[0]===k)[3]*100;
+
+/* ---------- score ---------- */
+let got={};try{got=JSON.parse(localStorage.getItem('nl-got')||'{}')}catch(e){}
+const ranks=[[0,'新手'],[60,'見習偵探'],[140,'高級偵探'],[210,'標籤神探']];
+function paint(){const t=Object.keys(got).length*10;$('pts').textContent=t;$('rank').textContent=ranks.filter(r=>t>=r[0]).pop()[1]}
+function award(id){if(!got[id]){got[id]=1;try{localStorage.setItem('nl-got',JSON.stringify(got))}catch(e){}paint()}}
+$('reset').addEventListener('click',()=>{got={};try{localStorage.removeItem('nl-got')}catch(e){}paint();cI=0;kI=0;qI=0;qS=0;drawCmp();drawClm();drawQ()});
+paint();
+
+/* ---------- label anatomy ---------- */
+const chip=F[0];let sel='e';
+function labHTML(title,cols,rows,hl){ // cols: header labels; rows: [name,unit,indent,[vals],key]
+ return `<h3>${title}</h3><div class="meta">${cols.meta||''}</div><table><thead><tr><th></th>${cols.h.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr data-k="${r[4]}" class="${r[2]?'in':''}${r[4]===hl?' hl':''}">
+ <td>${r[0]}</td>${r[3].map(v=>`<td>${v} ${r[1]}</td>`).join('')}</tr>`).join('')}</tbody></table>`}
+function drawMain(){
+ const f=chip,k=f.sv/100;
+ $('mainLab').innerHTML=labHTML('營養資料',{meta:`香脆薯片 · 本包裝含 ${f.pk/f.sv} 份 · 每份 ${f.sv} 克`,h:['每100克',`每份（${f.sv}克）`]},
+  N.map(r=>[r[1],r[2],r[4],[fmt(f.v[r[0]]),fmt(f.v[r[0]]*k)],r[0]]));
+ const tb=$('mainLab').querySelector('tbody');
+ tb.querySelectorAll('tr').forEach(tr=>{tr.tabIndex=0;tr.setAttribute('role','button');if(tr.dataset.k===sel)tr.classList.add('sel')});
+ drawInfo();
+}
+function drawInfo(){
+ const r=N.find(x=>x[0]===sel),f=chip,one=f.v[sel]*f.sv/100,all=f.v[sel]*f.pk/100,p1=pct(sel,one),pa=pct(sel,all);
+ const lim=sel==='e'?'每日能量參考：2000 千卡':`每日攝取上限：${r[3]} ${r[2]}`;
+ $('info').innerHTML=`<span class="tag">${r[4]?'屬於上一行的一部分':sel==='e'?'「1+7」的「1」':'七種營養素之一'}</span>
+ <h3>${r[1]}</h3><p>${r[5]}</p><p><b>${lim}</b></p>
+ <p class="note">吃一份（${f.sv}克）薯片</p><div class="big">${fmt(p1)}%</div><div class="meter"><i style="width:${Math.min(p1,100)}%"></i></div>
+ <p class="note" style="margin-top:12px">整包（${f.pk}克）吃光</p><div class="big">${fmt(pa)}%</div><div class="meter"><i style="width:${Math.min(pa,100)}%"></i></div>
+ ${sel==='tf'?'<p class="note">標示 0 克也要留意：反式脂肪對健康的影響尤其大，選購時應特別注意。</p>':''}
+ ${sel==='na'?`<p class="note">鈉 ${fmt(all)} 毫克，約等於 ${fmt(all*2.5/1000)} 克鹽（鈉 × 2.5 ≈ 鹽）。</p>`:''}`;
+}
+$('mainLab').addEventListener('click',e=>{const tr=e.target.closest('tbody tr');if(tr){sel=tr.dataset.k;drawMain();award('lab-'+sel)}});
+$('mainLab').addEventListener('keydown',e=>{const tr=e.target.closest('tbody tr');if(tr&&(e.key==='Enter'||e.key===' ')){e.preventDefault();sel=tr.dataset.k;drawMain();award('lab-'+sel);$('mainLab').querySelector(`tr[data-k="${sel}"]`).focus()}});
+drawMain();
+
+/* ---------- calculator ---------- */
+let fi=0;
+$('foods').innerHTML=F.map((f,i)=>`<button class="chip" type="button" data-i="${i}" aria-pressed="${i===0}">${f.n}</button>`).join('');
+$('foods').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;fi=+b.dataset.i;
+ $('foods').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b));$('gram').value=F[fi].pk;drawCalc()});
+$('gram').addEventListener('input',drawCalc);
+function drawCalc(){
+ const f=F[fi],g=+$('gram').value,k=g/100;
+ $('gLab').textContent=`份量：${g} ${f.u}`;
+ $('gHint').textContent=`一包／一盒約 ${f.pk} ${f.u}，建議一份 ${f.sv} ${f.u}`;
+ const res=N.map(r=>{const v=f.v[r[0]]*k,p=pct(r[0],v);return{r,v,p}});
+ $('bars').innerHTML=res.map(o=>`<div class="row ${o.p>=30?'hi':o.p>=15?'mid':'lo'}"><div class="t"><span>${o.r[1]}</span><b>${fmt(o.v)} ${o.r[2]} · ${fmt(o.p)}%</b></div><div class="meter"><i style="width:${Math.min(o.p,100)}%"></i></div></div>`).join('');
+ const bad=res.filter(o=>o.r[0]!=='p'&&o.r[0]!=='c'&&o.p>=30);
+ const sug=f.v.s*k;
+ $('sum').innerHTML=`<p>吃 <b>${g} ${f.u}</b>${f.n}，你會攝取 <b>${fmt(f.v.e*k)} 千卡</b>能量（約 ${fmt(f.v.e*k*4.184)} 千焦）。</p>
+ <p>糖約等於 <b>${fmt(sug/5)} 茶匙</b>。</p>
+ ${bad.length?`<div class="warn">⚠ ${bad.map(o=>`${o.r[1]}已用了每日上限的 ${fmt(o.p)}%`).join('；')}。今天其餘的餐要吃得清淡些了！</div>`:'<p>這個份量沒有營養素超過每日上限的三成，做得好！</p>'}
+ ${g>f.sv*1.5?`<p class="note">你吃的份量是建議一份的 ${fmt(g/f.sv)} 倍，留意標籤上「每份」的數字只代表一份。</p>`:''}`;
+ if(bad.length)award('calc-'+fi);
+}
+drawCalc();
+
+/* ---------- compare game ---------- */
+const C=[
+ {q:'哪款杯麵的鈉較少？',k:'na',a:{n:'杯麵 A',b:'每100克',v:1900},b:{n:'即食米粉 B',b:'每100克',v:1250},ans:'b',why:'兩款都用每100克比較，B 的鈉少 650 毫克。'},
+ {q:'哪款飲品的糖較少？',k:'s',a:{n:'檸檬茶 A',b:'每100毫升',v:10.2},b:{n:'低糖豆奶 B',b:'每100毫升',v:3.8},ans:'b',why:'每100毫升，B 只有 3.8 克糖，一盒 250 毫升約 9.5 克，A 則約 25.5 克——已是每日上限的一半！'},
+ {q:'哪款餅乾的飽和脂肪較少？',k:'sf',a:{n:'牛油曲奇 A',b:'每份（20克）',v:2},b:{n:'消化餅 B',b:'每100克',v:8},ans:'b',why:'陷阱題！A 只寫每份 20 克有 2 克，換算成每100克就是 2 ÷ 20 × 100 = 10 克，比 B 的 8 克多。'},
+ {q:'哪款蛋卷的反式脂肪較少？',k:'tf',a:{n:'蛋卷 A',b:'每100克',v:.4},b:{n:'蛋卷 B',b:'每100克',v:0},ans:'b',why:'反式脂肪每日上限只有 2.2 克，對健康影響尤其大，揀 0 克的那款。'},
+ {q:'哪款紫菜小食的鈉較少？',k:'na',a:{n:'紫菜 A',b:'每包（5克）',v:150},b:{n:'紫菜 B',b:'每100克',v:2200},ans:'b',why:'A 每 5 克就有 150 毫克鈉，即每100克 3000 毫克！看似數字細，其實更鹹。'},
+ {q:'哪款早餐穀物的糖較少？',k:'s',a:{n:'朱古力脆片 A',b:'每100克',v:22},b:{n:'蜂蜜圈 B',b:'每份（30克）',v:9},ans:'a',why:'B 每份 30 克有 9 克糖，換算每100克是 30 克，比 A 的 22 克多。'}
+];
+let cI=0;
+function mini(p,k){const r=N.find(x=>x[0]===k);return `<div class="lab">${labHTML('營養資料',{h:[p.b]},[[r[1],r[2],0,[fmt(p.v)],k]],k)}</div>`}
+function drawCmp(){
+ if(cI>=C.length){$('cmp').innerHTML=`<div class="card"><h3 style="font-size:28px">全部完成！</h3><p>記住：先統一參考量，再比較。</p><button class="btn pri" type="button" id="cAgain">再玩一次</button></div>`;return}
+ const c=C[cI];
+ $('cmp').innerHTML=`<div class="prog">第 ${cI+1} / ${C.length} 題</div><p class="q">${c.q}</p><div class="pair">
+ ${['a','b'].map(s=>`<div class="prod"><div class="name">${c[s].n}</div>${mini(c[s],c.k)}<button class="btn pri" type="button" data-s="${s}">揀這款</button></div>`).join('')}</div>
+ <div class="fb" id="cFb" aria-live="polite"></div>`;
+}
+$('cmp').addEventListener('click',e=>{
+ if(e.target.id==='cAgain'){cI=0;drawCmp();return}
+ if(e.target.id==='cNext'){cI++;drawCmp();return}
+ const b=e.target.closest('[data-s]');if(!b)return;const c=C[cI],ok=b.dataset.s===c.ans;
+ $('cmp').querySelectorAll('[data-s]').forEach(x=>x.disabled=true);
+ if(ok)award('cmp-'+cI);
+ const fb=$('cFb');fb.className='fb show '+(ok?'good':'bad');
+ fb.innerHTML=`<b>${ok?'答對了！+10':'差一點！'}</b><p>${c.why}</p><button class="btn" type="button" id="cNext">下一題</button>`;
+});
+drawCmp();
+
+/* ---------- claim game ---------- */
+const K=[
+ {n:'乳酪飲品',claim:'低糖',liq:1,k:'s',v:4.6,ok:1,why:'液體每100毫升糖不多於 5 克才可稱「低糖」，4.6 克符合。'},
+ {n:'樽裝綠茶',claim:'無糖',liq:1,k:'s',v:.8,ok:0,why:'「無糖」要求每100毫升糖不多於 0.5 克，0.8 克並不符合。'},
+ {n:'梳打餅',claim:'低鈉',liq:0,k:'na',v:380,ok:0,why:'「低鈉」要求每100克鈉不多於 120 毫克，380 毫克超出三倍有多。'},
+ {n:'鮮奶',claim:'低脂',liq:1,k:'f',v:1.2,ok:1,why:'液體「低脂」的標準是每100毫升不多於 1.5 克，1.2 克符合。'},
+ {n:'芝士片',claim:'低脂',liq:0,k:'f',v:4.5,ok:0,why:'固體「低脂」要求每100克不多於 3 克，4.5 克不符合。留意固體和液體標準不同！'},
+ {n:'果凍杯',claim:'無脂',liq:0,k:'f',v:.3,ok:1,why:'「無脂」要求每100克脂肪不多於 0.5 克，0.3 克符合。但無脂不等於無糖，記得也看看糖！'}
+];
+let kI=0;
+function drawClm(){
+ if(kI>=K.length){$('clm').innerHTML=`<div class="card"><h3 style="font-size:28px">聲稱偵探任務完成！</h3><p>以後見到包裝上的聲稱，記得翻轉睇標籤核實。</p><button class="btn pri" type="button" id="kAgain">再玩一次</button></div>`;return}
+ const c=K[kI],r=N.find(x=>x[0]===c.k);
+ $('clm').innerHTML=`<div class="card"><div class="prog">第 ${kI+1} / ${K.length} 題</div><div class="name" style="font-size:22px;font-weight:900">${c.n}</div>
+ <div class="claim">${c.claim}！</div>
+ <div class="lab" style="margin-bottom:18px">${labHTML('營養資料',{h:[c.liq?'每100毫升':'每100克']},[[r[1],r[2],0,[fmt(c.v)],c.k]],c.k)}</div>
+ <p class="q">這個「${c.claim}」聲稱符合標準嗎？</p>
+ <div class="two"><button class="btn pri" type="button" data-y="1">符合 ✓</button><button class="btn" type="button" data-y="0">不符合 ✗</button></div>
+ <div class="fb" id="kFb" aria-live="polite"></div></div>`;
+}
+$('clm').addEventListener('click',e=>{
+ if(e.target.id==='kAgain'){kI=0;drawClm();return}
+ if(e.target.id==='kNext'){kI++;drawClm();return}
+ const b=e.target.closest('[data-y]');if(!b)return;const c=K[kI],ok=+b.dataset.y===c.ok;
+ $('clm').querySelectorAll('[data-y]').forEach(x=>x.disabled=true);if(ok)award('clm-'+kI);
+ const fb=$('kFb');fb.className='fb show '+(ok?'good':'bad');
+ fb.innerHTML=`<b>${ok?'目光銳利！+10':'再看清楚！'}</b><p>${c.why}</p><button class="btn" type="button" id="kNext">下一題</button>`;
+});
+drawClm();
+
+/* ---------- quiz ---------- */
+const Q=[
+ ['「1+7」中的「1」是指甚麼？',['能量','糖','鈉','蛋白質'],0,'「1」是能量，「7」是蛋白質、碳水化合物、總脂肪、飽和脂肪、反式脂肪、鈉及糖。'],
+ ['以下哪一項「不是」營養標籤必須列出的七種營養素？',['鈉','反式脂肪','膳食纖維','糖'],2,'膳食纖維不在「1+7」之內。'],
+ ['以2000千卡膳食計算，鈉的每日攝取上限是？',['500毫克','2000毫克','5000毫克','20克'],1,'鈉每日上限為 2000 毫克。'],
+ ['糖的每日攝取上限是？',['10克','25克','50克','100克'],2,'以2000千卡膳食計算，糖每日上限為 50 克。'],
+ ['比較兩款食物的營養標籤時，最重要是？',['比較包裝大小','使用相同的參考量，例如每100克','比較價錢','看哪款顏色較健康'],1,'參考量不同的話，數字不能直接比較。'],
+ ['哪種脂肪會提升「壞」膽固醇，同時降低「好」膽固醇？',['飽和脂肪','反式脂肪','總脂肪','以上皆不是'],1,'反式脂肪對健康的影響尤其大。'],
+ ['薯片每100克含鈉 520 毫克。吃了 60 克，大約佔鈉每日上限的多少？',['約 5%','約 16%','約 26%','約 52%'],1,'520 × 0.6 = 312 毫克；312 ÷ 2000 ≈ 16%。'],
+ ['一款固體食物要聲稱「低糖」，每100克糖不能多於？',['0.5克','5克','10克','15克'],1,'「低糖」：每100克（或100毫升）不多於 5 克。'],
+ ['過量攝取鈉會增加哪些健康風險？',['蛀牙和肥胖','高血壓和胃癌','近視','貧血'],1,'鈉吃得多會增加患高血壓和胃癌的風險。'],
+ ['飽和脂肪的每日攝取上限是？',['2.2克','20克','60克','300克'],1,'飽和脂肪每日上限為 20 克。']
+];
+let qI=0,qS=0;
+function drawQ(){
+ if(qI>=Q.length){const msg=qS===10?'滿分！你已是「標籤神探」！':qS>=7?'好厲害，差少少就滿分！':'多玩幾次前面的關卡，再來挑戰！';
+  $('qz').innerHTML=`<div class="big">${qS} / ${Q.length}</div><p style="font-size:20px;font-weight:700">${msg}</p><button class="btn pri" type="button" id="qAgain">再測一次</button>`;return}
+ const q=Q[qI];
+ $('qz').innerHTML=`<div class="prog">第 ${qI+1} / ${Q.length} 題 · 答對 ${qS} 題</div><div class="meter"><i style="width:${qI/Q.length*100}%"></i></div>
+ <p class="q" style="margin-top:14px">${q[0]}</p><div class="opts">${q[1].map((o,i)=>`<button class="btn" type="button" data-o="${i}">${'ABCD'[i]}. ${o}</button>`).join('')}</div><div class="fb" id="qFb" aria-live="polite"></div>`;
+}
+$('qz').addEventListener('click',e=>{
+ if(e.target.id==='qAgain'){qI=0;qS=0;drawQ();return}
+ if(e.target.id==='qNext'){qI++;drawQ();return}
+ const b=e.target.closest('[data-o]');if(!b)return;const q=Q[qI],ok=+b.dataset.o===q[2];
+ $('qz').querySelectorAll('[data-o]').forEach(x=>{x.disabled=true;if(+x.dataset.o===q[2])x.classList.add('right')});
+ if(!ok)b.classList.add('wrong');else{qS++;award('q-'+qI)}
+ const fb=$('qFb');fb.className='fb show '+(ok?'good':'bad');
+ fb.innerHTML=`<b>${ok?'正確！+10':'答錯了'}</b><p>${q[3]}</p><button class="btn" type="button" id="qNext">${qI===Q.length-1?'看成績':'下一題'}</button>`;
+});
+drawQ();
+
+/* ---------- routing ---------- */
+const views=['label','calc','compare','claim','quiz'];
+function route(){const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'label';
+ document.querySelectorAll('section[data-v]').forEach(s=>s.classList.toggle('on',s.dataset.v===v));
+ document.querySelectorAll('#nav a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
+addEventListener('hashchange',route);route();
+}
+</script>
+</body>
+</html>
